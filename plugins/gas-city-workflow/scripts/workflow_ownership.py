@@ -31,6 +31,7 @@ from workflow_common import (
 
 OWNER_KEY = "workflow.external_owner"
 OWNER_SCHEMA = "gas-city-workflow.external-owner.v1"
+NATIVE_WRITE_FIELDS = frozenset({"updated_at", "started_at", "revision"})
 NATIVE_KEYS = frozenset(
     {
         "agent",
@@ -240,8 +241,9 @@ def ensure_external_owner(
 
 def _verify_delta(before: Mapping[str, Any], after: Mapping[str, Any], binding: str) -> None:
     def semantic(value: Mapping[str, Any]) -> dict[str, Any]:
-        # These timestamps are native consequences of starting work, not caller patches.
-        return {key: item for key, item in value.items() if key not in {"updated_at", "started_at"}}
+        # These timestamps and the bd write counter (`revision`, bumped by every write
+        # since the live bd fork, ga-7pp6) are native consequences, not caller patches.
+        return {key: item for key, item in value.items() if key not in NATIVE_WRITE_FIELDS}
 
     expected = semantic(before)
     expected["status"] = "in_progress"

@@ -50,7 +50,7 @@ PENDING_EVENT_ID = re.compile(r"[0-9a-f]{12}")
 
 
 def _semantic(bead):
-    return {key: value for key, value in bead.items() if key not in {"updated_at"}}
+    return {key: value for key, value in bead.items() if key not in {"updated_at", "revision"}}
 
 
 def _gc(context):

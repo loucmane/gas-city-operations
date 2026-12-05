@@ -83,9 +83,11 @@ def _backup(path, image):
 def _body(bead):
     # Hydrated dependency descriptions belong to the referenced Beads, not this
     # write. Bind their actual edge identities separately. Counts/timestamps are
-    # native readback consequences; all other top-level fields remain exact.
+    # native readback consequences, as is the bd write counter `revision` (ga-7pp6);
+    # all other top-level fields remain exact.
     return {k: v for k, v in bead.items() if k not in {
-        "updated_at", "dependency_count", "dependent_count", "dependencies", "dependents",
+        "updated_at", "revision", "dependency_count", "dependent_count", "dependencies",
+        "dependents",
     }}
 
 
