@@ -5,6 +5,7 @@ import hashlib
 from pathlib import Path
 import subprocess
 import sys
+import zipfile
 
 import pytest
 
@@ -89,13 +90,16 @@ def test_runtime_archive_is_byte_deterministic(tmp_path: Path) -> None:
     runtime = tmp_path / "aegis-obsidian-reconcile"
     runtime.write_bytes(first)
     runtime.chmod(0o755)
+    with zipfile.ZipFile(runtime) as archive:
+        assert "aegis_foundation/obsidian_file_reuse.py" in archive.namelist()
     result = subprocess.run(
         [str(runtime), "--help"],
+        cwd=tmp_path,
         capture_output=True,
         text=True,
         check=False,
     )
-    assert result.returncode == 0
+    assert result.returncode == 0, result.stderr
     assert "run" in result.stdout
     assert "check" in result.stdout
 
@@ -393,7 +397,14 @@ def test_install_failure_rolls_back_new_files(
     registry = _source_registry(tmp_path, home)
     output = home / "vaults/main/GasCity/Aegis"
     output.mkdir(parents=True)
-    (output / "before.md").write_text("before\n", encoding="utf-8")
+    output.chmod(0o750)
+    before = output / "before.md"
+    before.write_text("before\n", encoding="utf-8")
+    before.chmod(0o640)
+    unchanged = output / "unchanged.md"
+    unchanged.write_bytes(b"unchanged\n")
+    unchanged_inode = unchanged.stat().st_ino
+    output_snapshot = obsidian_install._snapshot_tree(output)
     state = home / ".local/state/aegis/obsidian-reconciler"
     state.mkdir(parents=True)
     state.chmod(0o700)
@@ -414,7 +425,9 @@ def test_install_failure_rolls_back_new_files(
             service_starts += 1
             if exports.is_dir():
                 (exports / "before.json").write_text('{"mutated":true}\n')
-            (output / "before.md").write_text("mutated\n", encoding="utf-8")
+            output.chmod(0o770)
+            before.write_text("mutated\n", encoding="utf-8")
+            before.chmod(0o660)
             (output / "transient.md").write_text("transient\n", encoding="utf-8")
             (state / "before.json").write_text('{"before":false}\n', encoding="utf-8")
             (state / "transient.json").write_text("{}\n", encoding="utf-8")
@@ -463,12 +476,14 @@ def test_install_failure_rolls_back_new_files(
     monkeypatch.setattr(obsidian_install, "_run_systemctl", systemctl)
     monkeypatch.setattr(obsidian_install.time, "sleep", lambda _seconds: None)
 
-    with pytest.raises(RuntimeError, match="initial reconciliation failed"):
+    # Keep the original file open so its inode cannot be assigned to the restored file.
+    with unchanged.open("rb"), pytest.raises(RuntimeError, match="initial reconciliation failed"):
         obsidian_install.install(
             home=home,
             source_root=Path(__file__).parents[2],
             registry_source=registry,
         )
+    assert unchanged.stat().st_ino != unchanged_inode
 
     assert not (home / ".local/bin/aegis-obsidian-reconcile").exists()
     assert not (home / ".config/aegis/obsidian-projects.json").exists()
@@ -481,9 +496,7 @@ def test_install_failure_rolls_back_new_files(
     assert not (home / ".local/state/aegis/obsidian-reconciler/install-manifest.json").exists()
     assert (state / "before.json").read_text(encoding="utf-8") == '{"before":true}\n'
     assert not (state / "transient.json").exists()
-    assert (output / "before.md").read_text(encoding="utf-8") == "before\n"
-    assert not (output / "transient.md").exists()
-    assert not (output / "catch-up.md").exists()
+    assert obsidian_install._snapshot_tree(output) == output_snapshot
     assert not (state / "catch-up.json").exists()
     assert systemctl_calls.count(
         ("reset-failed", "aegis-obsidian-reconcile.service")
