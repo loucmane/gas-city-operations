@@ -6,7 +6,8 @@ The live bd fork bumps a top-level `revision` field on every bead write. The wor
 
 Only across the workflow's OWN row write may it change, and it must never appear or disappear:
 - `workflow_ownership._verify_delta` (the ownership update) and `workflow_coordinate._semantic(..., written=True)` (the note update) compare through the new presence-preserving view `workflow_ownership.revision_presence`;
-- `workflow_dispatch.routed` (the route update) accepts a changed `revision` through `CLAIM_FIELDS` and now refuses one that appears or vanishes.
+- `workflow_dispatch.routed` (the route update) accepts a changed `revision` through `CLAIM_FIELDS` and now refuses one that appears or vanishes;
+- `workflow_context_recovery._verify_postimage` (the child's ownership update during `reconcile-context`) compares through `revision_presence` too.
 
 Every comparison where no row write is expected keeps the exact revision, unchanged from main:
 - coordination replay;
@@ -21,7 +22,9 @@ Every comparison where no row write is expected keeps the exact revision, unchan
 - dispatch's route delta accepts a revision bump but refuses one that is removed or added;
 - `untouched` still sees the bump.
 
-The first five tests were red on the base, with begin failing on the same live error. The tests added in review rounds 1 and 2 were red on the earlier candidates, 6dce77d6 and 2ff61be3. On the host, the workflow modules, the new module and the stationary dispatch, orchestrator and runtime modules give 475 passed.
+A new test in `test_workflow_context_recovery.py` covers the child revision bump during `reconcile-context`.
+
+The first five tests were red on the base, with begin failing on the same live error. The tests added in review rounds 1 to 3 were red on the earlier candidates (6dce77d6, 2ff61be3 and 79d51311). On the host, the workflow modules, the new module and the stationary dispatch, orchestrator and runtime modules give 516 passed.
 
 `workflow_coordinate.py` was already at 401 lines on main; this change adds two.
 

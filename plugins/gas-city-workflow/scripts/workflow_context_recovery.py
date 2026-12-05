@@ -25,7 +25,7 @@ from workflow_common import (
 )
 from workflow_ownership import (
     OWNER_KEY, bead_digest, canonical_json, check_active_ownership, owner_binding, require_binding,
-    require_external_candidate, require_workspace,
+    require_external_candidate, require_workspace, revision_presence,
 )
 from workflow_preflight import inherited_contexts
 
@@ -330,9 +330,10 @@ def reconcile_context(root, bead_id, expected_plan_sha256=None, runner=None, *, 
 def _verify_postimage(plan, after, images):
     before = plan["before"]
     child_id, parent_id = plan["child"]["bead_id"], plan["parent"]["bead_id"]
-    expected_child = _body(before["beads"]["child"])
+    # The child's ownership update is a row write, so its revision may change (ga-7pp6).
+    expected_child = _body(revision_presence(before["beads"]["child"]))
     expected_child.update(status="in_progress", metadata={**expected_child.get("metadata", {}), OWNER_KEY: plan["binding"]})
-    observed_child = _body(after["beads"]["child"])
+    observed_child = _body(revision_presence(after["beads"]["child"]))
     expected_child.pop("started_at", None)
     observed_child.pop("started_at", None)
     if (observed_child != expected_child
