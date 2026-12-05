@@ -31,6 +31,7 @@ from workflow_common import (
 
 OWNER_KEY = "workflow.external_owner"
 OWNER_SCHEMA = "gas-city-workflow.external-owner.v1"
+NATIVE_WRITE_FIELDS = frozenset({"updated_at", "started_at"})
 NATIVE_KEYS = frozenset(
     {
         "agent",
@@ -238,10 +239,21 @@ def ensure_external_owner(
     return bead
 
 
+def revision_presence(bead: Mapping[str, Any]) -> dict[str, Any]:
+    """View for comparing across one of our own writes (ga-7pp6).
+
+    The live bd fork bumps the top-level `revision` on every write. Across a write we
+    expect, its value may change but it must not appear or disappear. Comparisons where
+    no write is expected keep the exact revision.
+    """
+    return {key: ("present" if key == "revision" else item) for key, item in bead.items()}
+
+
 def _verify_delta(before: Mapping[str, Any], after: Mapping[str, Any], binding: str) -> None:
     def semantic(value: Mapping[str, Any]) -> dict[str, Any]:
-        # These timestamps are native consequences of starting work, not caller patches.
-        return {key: item for key, item in value.items() if key not in {"updated_at", "started_at"}}
+        # These timestamps and the revision bump are native consequences, not caller patches.
+        view = revision_presence(value)
+        return {key: item for key, item in view.items() if key not in NATIVE_WRITE_FIELDS}
 
     expected = semantic(before)
     expected["status"] = "in_progress"

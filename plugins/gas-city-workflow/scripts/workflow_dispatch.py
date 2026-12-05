@@ -54,7 +54,8 @@ READY_CAP = 16 * 1024 * 1024
 RESLING_AFTER = timedelta(seconds=60)
 # What a pool claim may add or change, as observed live in the ga-x7lx window
 # (2026-09-26). Core writes the rig checkout's branch to gc.work_branch (ga-l7gz).
-CLAIM_FIELDS = frozenset({"status", "assignee", "updated_at", "started_at"})
+# Every bd write also bumps the top-level `revision` counter (live bd fork, ga-7pp6).
+CLAIM_FIELDS = frozenset({"status", "assignee", "updated_at", "started_at", "revision"})
 CLAIM_METADATA = frozenset({"gc.session_id", "gc.session_name", "gc.work_branch"})
 ROUTING_MARKERS = ("work_pack", "work-pack", "workpack", "workspace")
 ROUTE_LABELS = ("pool:", "agent:", "session:", "route:")
@@ -328,6 +329,8 @@ def routed(before: Mapping[str, Any], after: Mapping[str, Any], target: str) -> 
         old, new = expected.get(key, _MISSING), new_meta.get(key, _MISSING)
         if old != new and (key not in CLAIM_METADATA or new is _MISSING):
             return False
+    if ("revision" in before) != ("revision" in after):
+        return False  # The bd write counter may change, never appear or vanish (ga-7pp6).
     for key in (set(before) | set(after)) - {"metadata"}:
         old, new = before.get(key, _MISSING), after.get(key, _MISSING)
         if old == new:

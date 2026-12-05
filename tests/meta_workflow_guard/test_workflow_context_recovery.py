@@ -327,3 +327,24 @@ def test_malformed_reverse_dependency_read_refuses_before_preparation(inherited,
         preview(inherited)
     assert all(recovery._image(path) == image for path, image in before.items())
     assert len(writes(runner)) == mutations
+
+
+def test_child_ownership_revision_bump_is_accepted(inherited):
+    """The live bd fork bumps `revision` on the child's ownership update (ga-7pp6)."""
+    _, _, runner, *_ = inherited
+    for bead in runner.beads.values():
+        bead["revision"] = "100"
+    original = runner.run
+
+    def bumping(argv, **kwargs):
+        result = original(argv, **kwargs)
+        args = list(argv)
+        if "bd" in args and "update" in args:
+            bead = runner.beads[args[args.index("update") + 1]]
+            bead["revision"] = str(int(bead["revision"]) + 1)
+        return result
+
+    runner.run = bumping
+    planned = preview(inherited)
+    assert apply(inherited, planned["plan_sha256"])["status"] == "reconciled"
+    assert runner.beads["ga-other"]["revision"] != "100"

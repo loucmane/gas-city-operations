@@ -37,6 +37,7 @@ from workflow_ownership import (
     canonical_json,
     check_active_ownership,
     require_external_candidate,
+    revision_presence,
 )
 from workflow_snapshots import compact_ownership, compact_records, resolve_snapshot, store_snapshot
 
@@ -49,8 +50,9 @@ FIELDS = {
 PENDING_EVENT_ID = re.compile(r"[0-9a-f]{12}")
 
 
-def _semantic(bead):
-    return {key: value for key, value in bead.items() if key not in {"updated_at"}}
+def _semantic(bead, written=False):
+    view = revision_presence(bead) if written else bead
+    return {key: value for key, value in view.items() if key not in {"updated_at"}}
 
 
 def _gc(context):
@@ -180,13 +182,13 @@ def coordinate(
     if action == "note":
         runner.run([*gc, "update", bead_id, "--append-notes", fields["text"]], env=env)
         after = load_bead(runner, context, bead_id)
-        expected = _semantic(before)
+        expected = _semantic(before, written=True)
         old = before.get("notes") or ""
         allowed = {old + "\n" + fields["text"]} if old else {fields["text"], "\n" + fields["text"]}
         if after.get("notes") not in allowed:
             raise WorkflowError("unexpected note append")
         expected["notes"] = after["notes"]
-        if _semantic(after) != expected:
+        if _semantic(after, written=True) != expected:
             raise WorkflowError("unexpected non-note Bead delta")
     elif action == "create":
         result = runner.run(
