@@ -16,16 +16,16 @@ The future C1 handover's frozen Claude identity is not changed to Astra.
 ## Frozen inputs
 Read the following from the worker base before implementation:
 - C1 DESIGN.md SHA-256 afda2b61f57fa3700433e727b4a19a079c5d5ae2d2c44aa7d5a745790a9610bd
-  in docs/ai/work-tracking/archive/20260903-ga-e0t1-orchestrator-bootstrap-COMPLETED/designs/gct-oak5-c1-window/
+  in docs/ai/work-tracking/active/20260903-ga-e0t1-orchestrator-bootstrap-ACTIVE/designs/gct-oak5-c1-window/
 - Handover PLAN.md SHA-256 d12f21b1f88f797f43588b0a7561b3b41c7babebc700837a9b605dccbd5ddd33
-  in docs/ai/work-tracking/archive/20260903-ga-e0t1-orchestrator-bootstrap-COMPLETED/designs/gct-oak5-handover/
+  in docs/ai/work-tracking/active/20260903-ga-e0t1-orchestrator-bootstrap-ACTIVE/designs/gct-oak5-handover/
 - C1 slots/slots.py SHA-256 4aefce14a0cae55bc3242ad586f3383450ae84e6dade3522d297ede5f2aae5ab
   plus its complete 53-test regression module, unchanged.
 - Accepted image_tool.py SHA-256 ac449526353cd78214da68c5acdc2394b33217de263fb1a468f1c35405281b60
   and test_image_tool.py SHA-256 b49888bdf0ef2de13207e200cd063ca6a80910587ef61d532f83abbd737b31d3
-  in docs/ai/work-tracking/archive/20260903-ga-e0t1-orchestrator-bootstrap-COMPLETED/designs/gct-oak5-handover/image/. These are already implemented, reviewed
+  in docs/ai/work-tracking/active/20260903-ga-e0t1-orchestrator-bootstrap-ACTIVE/designs/gct-oak5-handover/image/. These are already implemented, reviewed
   and tested; do not repeat or alter their implementation.
-- Predecessor docs/ai/work-tracking/archive/20260903-ga-e0t1-orchestrator-bootstrap-COMPLETED/designs/gct-e8ex-window/ from immutable Git commit
+- Predecessor docs/ai/work-tracking/active/20260903-ga-e0t1-orchestrator-bootstrap-ACTIVE/designs/gct-e8ex-window/ from immutable Git commit
   1df3d47ee499b85928c6d34f1aec6e33d1ef2c25. Use read-only hardened Git with
   optional locks disabled. Generator reads immutable objects, not a moving checkout.
 - Read-only cited infrastructure source and preserved ga-3oa7/gct-mbg6 receipts
@@ -106,9 +106,9 @@ for the reviewed containment. Independent review and zero-residue proof follow.
 
 ## Preserved partial seed and exact review repairs
 After the actual startup probes and same-session release, read:
-- /home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/docs/ai/work-tracking/archive/20260903-ga-e0t1-orchestrator-bootstrap-COMPLETED/designs/ga-jcxb-c1-package/PRESERVED-PARTIAL-INPUT.json
+- /home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/docs/ai/work-tracking/active/20260903-ga-e0t1-orchestrator-bootstrap-ACTIVE/designs/ga-jcxb-c1-package/PRESERVED-PARTIAL-INPUT.json
   SHA256 0eca15350cac8d7e559b55fe2be69f3b5b2d0cf95df4bd5eef298046a2b51626
-- /home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/docs/ai/work-tracking/archive/20260903-ga-e0t1-orchestrator-bootstrap-COMPLETED/designs/ga-9olv-c1-package/PRODUCT-REVIEW-R1.md
+- /home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/docs/ai/work-tracking/active/20260903-ga-e0t1-orchestrator-bootstrap-ACTIVE/designs/ga-9olv-c1-package/PRODUCT-REVIEW-R1.md
   SHA256 b13dabfe2e8979131572dcccaa2429a776bd1ce3d1c15c38a444b0231156c104
 
 The preserved ga-xyqo worktree is immutable input only. The manifest binds its

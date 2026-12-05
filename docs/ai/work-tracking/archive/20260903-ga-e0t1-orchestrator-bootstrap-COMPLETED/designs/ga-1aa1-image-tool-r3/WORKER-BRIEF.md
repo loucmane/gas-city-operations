@@ -21,7 +21,7 @@ No native delegation, staging, signing, commits, pushes, new claims, task close,
 background jobs, live configuration, permissions, installs or Claude/Fable use.
 
 Allowed product files are only `image_tool.py` and `test_image_tool.py` under
-`docs/ai/work-tracking/archive/20260903-ga-e0t1-orchestrator-bootstrap-COMPLETED/designs/gct-oak5-handover/image/`.
+`docs/ai/work-tracking/active/20260903-ga-e0t1-orchestrator-bootstrap-ACTIVE/designs/gct-oak5-handover/image/`.
 Owned tests and evidence must stay under `.gc/worker-evidence/ga-1aa1/`.
 
 ## Exact preserved inputs

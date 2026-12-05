@@ -27,7 +27,7 @@ These are the M5-M7 gate prompts, rebound to M8. Fill in `{COMMIT}`, `{EXTRACT}`
   than 300 s. The executor's own deadline checks remain authoritative.
 
 - Q = `/home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/reports/m8/q`
-- PKG = `/home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/docs/ai/work-tracking/archive/20260903-ga-e0t1-orchestrator-bootstrap-COMPLETED/designs/ga-e0t1.18-deploy/m8`
+- PKG = `/home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/docs/ai/work-tracking/active/20260903-ga-e0t1-orchestrator-bootstrap-ACTIVE/designs/ga-e0t1.18-deploy/m8`
 
 ## SOURCE_PASS
 
@@ -40,7 +40,7 @@ within 3 minutes. Read-only.
 Gate: SOURCE_PASS for the prepared M8 package (Bead ga-e0t1.18). Package digest (sha256 of
 Q/prepared.json, computed by the coordinator): {PACKAGE}.
 Q = /home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/reports/m8/q
-PKG = /home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/docs/ai/work-tracking/archive/20260903-ga-e0t1-orchestrator-bootstrap-COMPLETED/designs/ga-e0t1.18-deploy/m8
+PKG = /home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/docs/ai/work-tracking/active/20260903-ga-e0t1-orchestrator-bootstrap-ACTIVE/designs/ga-e0t1.18-deploy/m8
 Coordinator extract (a claim): {EXTRACT}
 
 1. Read the extract. It must show:

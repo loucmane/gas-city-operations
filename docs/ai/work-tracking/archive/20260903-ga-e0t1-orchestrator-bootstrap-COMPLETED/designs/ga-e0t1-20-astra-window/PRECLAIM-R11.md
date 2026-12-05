@@ -21,8 +21,8 @@ exact refusal and wait for containment. Never repair Dolt or native permissions.
    The historical r4 brief/probe digests remain evidence and are superseded only
    by the exact r11 amendment on this same task. Scope and permissions are unchanged.
 3. Verify the current probe with this separate literal command:
-   `/usr/bin/sha256sum /home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/docs/ai/work-tracking/archive/20260903-ga-e0t1-orchestrator-bootstrap-COMPLETED/designs/ga-e0t1-20-astra-window/worker-startup-r11.py`
-   Require 28a27692c3a21ece32dbe0f40b15e32fcf0e82b5db697ba729a6d681f1df09d5. Then run `/usr/bin/python3.12 -I -B /home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/docs/ai/work-tracking/archive/20260903-ga-e0t1-orchestrator-bootstrap-COMPLETED/designs/ga-e0t1-20-astra-window/worker-startup-r11.py ACTUAL_SESSION_ID`
+   `/usr/bin/sha256sum /home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/docs/ai/work-tracking/active/20260903-ga-e0t1-orchestrator-bootstrap-ACTIVE/designs/ga-e0t1-20-astra-window/worker-startup-r11.py`
+   Require 28a27692c3a21ece32dbe0f40b15e32fcf0e82b5db697ba729a6d681f1df09d5. Then run `/usr/bin/python3.12 -I -B /home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/docs/ai/work-tracking/active/20260903-ga-e0t1-orchestrator-bootstrap-ACTIVE/designs/ga-e0t1-20-astra-window/worker-startup-r11.py ACTUAL_SESSION_ID`
    replacing only ACTUAL_SESSION_ID by your real GC session ID. Run in the ordinary
    sandbox. Do not create a fake result or substitute coordinator evidence.
 4. Core's pre-existing .codex/hooks.json is expected at exact SHA-256

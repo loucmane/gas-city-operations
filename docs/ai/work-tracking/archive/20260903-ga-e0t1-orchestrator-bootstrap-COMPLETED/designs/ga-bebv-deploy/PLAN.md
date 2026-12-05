@@ -148,7 +148,7 @@ identities, pins and roots rebound. They include the live check of the prior sta
 **S2 package review should-fix items (both SOURCE_PASS on `4ea3553a`), answered here:**
 - **Recovery.** After a post-submit stop with an exact broker success and the receipt present, the only recovery
   command is:
-  `systemd-run --user --wait --collect --pipe -p UMask=0022 /usr/bin/python3 -I -B /home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/docs/ai/work-tracking/archive/20260903-ga-e0t1-orchestrator-bootstrap-COMPLETED/designs/ga-bebv-deploy/s2_transition.py recover <baseline_sha256> <binding_sha256>`.
+  `systemd-run --user --wait --collect --pipe -p UMask=0022 /usr/bin/python3 -I -B /home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/docs/ai/work-tracking/active/20260903-ga-e0t1-orchestrator-bootstrap-ACTIVE/designs/ga-bebv-deploy/s2_transition.py recover <baseline_sha256> <binding_sha256>`.
   Never use the sequence 15 path.
 - **Time limits** (unchanged from sequence 15). Submit must be launched by about 620 s into the prepare window
   (`clock-0.json` mono) and by 330 s after the envelope's `issued_at`, so the fence finds more than 240 s left.

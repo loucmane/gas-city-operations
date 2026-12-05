@@ -152,7 +152,7 @@ below; the r2 wording is superseded.
   - **With `broker-result.json` showing exact success**, the receipt
     `/var/lib/gas-city-provisioning/receipts/<envelope sha>.json` must already exist, because the broker writes it
     before it replies. If it is missing, that is a hard stop. Otherwise run the recovery phase:
-    `systemd-run --user --wait --collect --pipe -p UMask=0022 /usr/bin/python3 -I -B /home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/docs/ai/work-tracking/archive/20260903-ga-e0t1-orchestrator-bootstrap-COMPLETED/designs/ga-e0t1.18-deploy/s2_transition.py recover <baseline_sha256> <binding_sha256>`.
+    `systemd-run --user --wait --collect --pipe -p UMask=0022 /usr/bin/python3 -I -B /home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/docs/ai/work-tracking/active/20260903-ga-e0t1-orchestrator-bootstrap-ACTIVE/designs/ga-e0t1.18-deploy/s2_transition.py recover <baseline_sha256> <binding_sha256>`.
     - Its gate (`s15_recovery_gate`) refuses, before creating the one-shot recovery root, unless all of these hold:
       - a submit, postflight1 or postflight2 terminal;
       - `submission_started`;

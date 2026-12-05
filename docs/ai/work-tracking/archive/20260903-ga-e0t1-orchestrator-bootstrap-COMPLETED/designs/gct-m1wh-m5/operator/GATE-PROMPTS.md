@@ -20,7 +20,7 @@ no path token is used for this Operations checkout.
   quiescent-window rule).
 
 - Q = `/home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/reports/m5/q`
-- PKG = `/home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/docs/ai/work-tracking/archive/20260903-ga-e0t1-orchestrator-bootstrap-COMPLETED/designs/gct-m1wh-m5`
+- PKG = `/home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/docs/ai/work-tracking/active/20260903-ga-e0t1-orchestrator-bootstrap-ACTIVE/designs/gct-m1wh-m5`
 
 ## SOURCE_PASS
 
@@ -33,7 +33,7 @@ within 3 minutes. Read-only.
 Gate: SOURCE_PASS for the prepared M5 package (Bead ga-0t04). Package digest (sha256 of
 Q/prepared.json, computed by the coordinator): {PACKAGE}.
 Q = /home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/reports/m5/q
-PKG = /home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/docs/ai/work-tracking/archive/20260903-ga-e0t1-orchestrator-bootstrap-COMPLETED/designs/gct-m1wh-m5
+PKG = /home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/docs/ai/work-tracking/active/20260903-ga-e0t1-orchestrator-bootstrap-ACTIVE/designs/gct-m1wh-m5
 Coordinator extract (a claim): {EXTRACT}
 
 1. Read the extract. It must show all of the following:

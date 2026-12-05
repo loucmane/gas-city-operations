@@ -8,7 +8,7 @@ resume a rig, install a receipt, change city configuration or implement product
 code. A successful result is preparation only.
 
 Wrapper:
-`docs/ai/work-tracking/archive/20260903-ga-e0t1-orchestrator-bootstrap-COMPLETED/designs/ga-x2wz-c1-package/operator/WORKTREE.sh`
+`docs/ai/work-tracking/active/20260903-ga-e0t1-orchestrator-bootstrap-ACTIVE/designs/ga-x2wz-c1-package/operator/WORKTREE.sh`
 
 Execute once through the existing Gas City job runner, only on the exact clean
 signed package commit after two independent bound SOURCE_PASS reviews.

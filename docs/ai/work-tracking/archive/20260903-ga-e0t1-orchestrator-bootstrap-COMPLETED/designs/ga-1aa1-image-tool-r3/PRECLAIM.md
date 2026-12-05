@@ -21,8 +21,8 @@ exact refusal and wait for containment. Never repair Dolt or native permissions.
    Require the exact image-tool r3 scope and the coordinator-bound startup note.
    This is a fresh task and workspace, not a retry of the previous worker.
 3. Verify the current probe with this separate literal command:
-   `/usr/bin/sha256sum /home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/docs/ai/work-tracking/archive/20260903-ga-e0t1-orchestrator-bootstrap-COMPLETED/designs/ga-1aa1-image-tool-r3/worker-startup.py`
-   Require 11002eaef7fc742df0974360824e8cb8278c3c16a06a92f472fba696b4d1fcbc. Then run `/usr/bin/python3.12 -I -B /home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/docs/ai/work-tracking/archive/20260903-ga-e0t1-orchestrator-bootstrap-COMPLETED/designs/ga-1aa1-image-tool-r3/worker-startup.py ACTUAL_SESSION_ID`
+   `/usr/bin/sha256sum /home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/docs/ai/work-tracking/active/20260903-ga-e0t1-orchestrator-bootstrap-ACTIVE/designs/ga-1aa1-image-tool-r3/worker-startup.py`
+   Require 11002eaef7fc742df0974360824e8cb8278c3c16a06a92f472fba696b4d1fcbc. Then run `/usr/bin/python3.12 -I -B /home/loucmane/gas-city-ops-worktrees/ga-e0t1-orchestrator-bootstrap/docs/ai/work-tracking/active/20260903-ga-e0t1-orchestrator-bootstrap-ACTIVE/designs/ga-1aa1-image-tool-r3/worker-startup.py ACTUAL_SESSION_ID`
    replacing only ACTUAL_SESSION_ID by your real GC session ID. Run in the ordinary
    sandbox. Do not create a fake result or substitute coordinator evidence.
 4. Core's pre-existing .codex/hooks.json is expected at exact SHA-256
@@ -63,7 +63,7 @@ before one release. No additional capability is granted by this prompt.
 
 Read the coordinator-bound WORKER-BRIEF.md in this package and C1 DESIGN section 7
 at the worker base. Edit only image_tool.py and test_image_tool.py under
-docs/ai/work-tracking/archive/20260903-ga-e0t1-orchestrator-bootstrap-COMPLETED/designs/gct-oak5-handover/image/.
+docs/ai/work-tracking/active/20260903-ga-e0t1-orchestrator-bootstrap-ACTIVE/designs/gct-oak5-handover/image/.
 The frozen pins.json and make_pins.py must remain byte-identical. Work on
 disposable fixtures only. Do not collect live pins or change authoritative images.
 
