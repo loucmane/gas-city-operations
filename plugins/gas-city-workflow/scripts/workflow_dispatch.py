@@ -329,6 +329,8 @@ def routed(before: Mapping[str, Any], after: Mapping[str, Any], target: str) -> 
         old, new = expected.get(key, _MISSING), new_meta.get(key, _MISSING)
         if old != new and (key not in CLAIM_METADATA or new is _MISSING):
             return False
+    if ("revision" in before) != ("revision" in after):
+        return False  # The bd write counter may change, never appear or vanish (ga-7pp6).
     for key in (set(before) | set(after)) - {"metadata"}:
         old, new = before.get(key, _MISSING), after.get(key, _MISSING)
         if old == new:

@@ -21,7 +21,11 @@ TARGET = "future-project/worker"
 
 
 class RevisionRunner(LedgerRunner):
-    """A fake store whose every write bumps the written Bead's `revision`."""
+    """A fake store whose row writes bump the written Bead's `revision`.
+
+    As in bd's dolt store, `update` rewrites the row token and `create` stamps a fresh
+    one; an edge write (`dep add`) leaves the token alone.
+    """
 
     def __init__(self):
         super().__init__()
@@ -36,8 +40,6 @@ class RevisionRunner(LedgerRunner):
             target = None
             if args[index] == "update":
                 target = args[index + 1]
-            elif args[index : index + 2] == ["dep", "add"]:
-                target = args[index + 2]
             elif args[index] == "create":
                 parent = args[args.index("--parent") + 1]
                 self.beads[parent + ".1"].setdefault("revision", "1")
@@ -127,8 +129,10 @@ def test_the_native_revision_bump_is_part_of_the_route_delta():
     route = {**before, "metadata": {"gc.routed_to": TARGET}, "updated_at": "b", "revision": "101"}
     assert workflow_dispatch.routed(before, route, TARGET)
     assert not workflow_dispatch.routed(before, {**route, "title": "changed"}, TARGET)
-    # A revision is changed by a write, never removed.
+    # A revision is changed by a write, never removed and never added.
     without = {key: value for key, value in route.items() if key != "revision"}
     assert not workflow_dispatch.routed(before, without, TARGET)
+    before_without = {key: value for key, value in before.items() if key != "revision"}
+    assert not workflow_dispatch.routed(before_without, route, TARGET)
     # Nothing was written, so the bump still means the child was touched.
     assert not workflow_dispatch.untouched(before, {**before, "revision": "101"})

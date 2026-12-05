@@ -2,29 +2,26 @@
 
 The live bd fork bumps a top-level `revision` field on every bead write. The workflow runtime compares a bead before and after its own write, and accepted only `updated_at` and `started_at` as native changes. Every `workflow.py begin` therefore refused with "unexpected ownership write delta". This was first seen on 2026-12-05 with ga-az2c, the first begin since the bd fork went live. Dispatch's route check and the coordinate and attachment checks had the same gap.
 
-**Change.** Only across the workflow's OWN write may `revision` change, and it must never appear or disappear. The new helper `workflow_ownership.revision_presence` replaces its value with a presence marker. It is used in the after-write comparisons:
-- `workflow_ownership._verify_delta`;
-- `workflow_coordinate._semantic(..., written=True)` for the note write;
-- in `workflow_attachment_reconcile`, the primary bead, which received the blocks edge.
+**Change.** `revision` is an opaque, equality-only token with deliberately partial write coverage (bd `internal/types/types.go`, the RowVersion comment). It changes on claim, close, unclaim and the generic update path, but not on edge writes such as `dep add`.
 
-`workflow_dispatch.CLAIM_FIELDS` gains `revision`; its existing rule already forbids removal.
+Only across the workflow's OWN row write may it change, and it must never appear or disappear:
+- `workflow_ownership._verify_delta` (the ownership update) and `workflow_coordinate._semantic(..., written=True)` (the note update) compare through the new presence-preserving view `workflow_ownership.revision_presence`;
+- `workflow_dispatch.routed` (the route update) accepts a changed `revision` through `CLAIM_FIELDS` and now refuses one that appears or vanishes.
 
-Comparisons where no workflow write is expected keep the exact revision, as before:
+Every comparison where no row write is expected keeps the exact revision, unchanged from main:
 - coordination replay;
-- the attachment blocker snapshots;
-- `workflow_dispatch.untouched`.
-
-bd documents `revision` as changing on claim, close, unclaim and the generic update path.
+- `workflow_dispatch.untouched`;
+- all of `workflow_attachment_reconcile`, which is unchanged because `dep add` leaves the token alone.
 
 **Tests.** The new `tests/meta_workflow_guard/test_workflow_native_revision.py` uses a fake store that bumps `revision` on every write. Covered:
 - begin, then note, create and depend, each applied and replayed;
 - a real extra delta is still refused;
 - replay still refuses a revision-only drift (a change-and-restore by another writer), for note and create;
 - a revision that vanishes across the ownership write is refused;
-- dispatch's route delta accepts a revision bump but refuses a removed one;
+- dispatch's route delta accepts a revision bump but refuses one that is removed or added;
 - `untouched` still sees the bump.
 
-The first five tests were red on the base, with begin failing on the same live error. The two added in review round 1 were red on the first candidate, 6dce77d6. On the host, the workflow modules, the new module and the stationary dispatch, orchestrator and runtime modules give 475 passed.
+The first five tests were red on the base, with begin failing on the same live error. The tests added in review rounds 1 and 2 were red on the earlier candidates, 6dce77d6 and 2ff61be3. On the host, the workflow modules, the new module and the stationary dispatch, orchestrator and runtime modules give 475 passed.
 
 `workflow_coordinate.py` was already at 401 lines on main; this change adds two.
 

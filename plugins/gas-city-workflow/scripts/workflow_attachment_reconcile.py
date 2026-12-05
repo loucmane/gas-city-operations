@@ -22,7 +22,7 @@ from workflow_common import (
 )
 from workflow_ownership import (
     bead_digest, canonical_json, check_active_ownership, owner_binding,
-    require_binding, require_workspace, revision_presence,
+    require_binding, require_workspace,
 )
 from workflow_snapshots import resolve_snapshot, store_snapshot
 
@@ -117,8 +117,7 @@ def _beads(runner, context, spec, journal, intent, blocker, path):
     child_record = records[blocker]
     child_before = resolve_snapshot(path, child_record["before"])
     child_after = resolve_snapshot(path, child_record["after"])
-    # Only the primary was written (the blocks edge) since its snapshot (ga-7pp6).
-    if (_body(revision_presence(primary)) != _body(revision_presence(before))
+    if (_body(primary) != _body(before)
             or _body(child_before) != _body(blocker_before)
             or _body(child) != _body(child_after)):
         raise WorkflowError("attachment Bead fields drifted from the recorded transaction")
