@@ -23,6 +23,11 @@ TARGET = "future-project/worker"
 class RevisionRunner(LedgerRunner):
     """A fake store whose every write bumps the written Bead's `revision`."""
 
+    def __init__(self):
+        super().__init__()
+        for bead in self.beads.values():
+            bead["revision"] = "100"
+
     def run(self, argv, *, cwd=None, env=None, check=True):
         args = list(argv)
         result = super().run(args, cwd=cwd, env=env, check=check)
@@ -33,6 +38,9 @@ class RevisionRunner(LedgerRunner):
                 target = args[index + 1]
             elif args[index : index + 2] == ["dep", "add"]:
                 target = args[index + 2]
+            elif args[index] == "create":
+                parent = args[args.index("--parent") + 1]
+                self.beads[parent + ".1"].setdefault("revision", "1")
             if target in self.beads:
                 bead = self.beads[target]
                 bead["revision"] = str(int(bead.get("revision", "0")) + 1)
@@ -70,6 +78,41 @@ def test_revision_bump_does_not_hide_a_real_extra_delta(tmp_path):
             Path(result["spec"]["worktree"]), "ga-test", "note", {"text": "Proof"}, runner,
             registry=registry,
         )
+
+
+@pytest.mark.parametrize(
+    "action,fields,result_bead",
+    [
+        ("note", {"text": "Evidence captured"}, "ga-test"),
+        ("create", {"title": "Repair", "description": "Scope", "acceptance": "Proof"}, "ga-test.1"),
+    ],
+)
+def test_replay_still_refuses_a_revision_only_drift(tmp_path, action, fields, result_bead):
+    """No workflow write happens between the verified result and a replay."""
+    root, registry = _fixture_project(tmp_path)
+    runner = RevisionRunner()
+    result = begin(root, "ga-test", slug="fixture", goals=[], registry=registry, runner=runner)
+    worktree = Path(result["spec"]["worktree"])
+    coordinate(worktree, "ga-test", action, fields, runner, registry=registry)
+    runner.beads[result_bead]["revision"] = "999"  # a change-and-restore by another writer
+    with pytest.raises(WorkflowError, match="drifted"):
+        coordinate(worktree, "ga-test", action, fields, runner, registry=registry)
+
+
+def test_a_vanished_revision_is_still_an_unexpected_delta(tmp_path):
+    root, registry = _fixture_project(tmp_path)
+
+    class DroppingRunner(RevisionRunner):
+        def run(self, argv, *, cwd=None, env=None, check=True):
+            result = super().run(argv, cwd=cwd, env=env, check=check)
+            if "--set-metadata" in list(argv):
+                self.beads["ga-test"].pop("revision", None)
+            return result
+
+    runner = DroppingRunner()
+    runner.beads["ga-test"]["revision"] = "100"
+    with pytest.raises(WorkflowError, match="unexpected ownership write delta"):
+        begin(root, "ga-test", slug="fixture", goals=[], registry=registry, runner=runner)
 
 
 def test_the_native_revision_bump_is_part_of_the_route_delta():

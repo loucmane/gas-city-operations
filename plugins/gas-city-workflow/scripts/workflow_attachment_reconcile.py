@@ -22,7 +22,7 @@ from workflow_common import (
 )
 from workflow_ownership import (
     bead_digest, canonical_json, check_active_ownership, owner_binding,
-    require_binding, require_workspace,
+    require_binding, require_workspace, revision_presence,
 )
 from workflow_snapshots import resolve_snapshot, store_snapshot
 
@@ -83,11 +83,9 @@ def _backup(path, image):
 def _body(bead):
     # Hydrated dependency descriptions belong to the referenced Beads, not this
     # write. Bind their actual edge identities separately. Counts/timestamps are
-    # native readback consequences, as is the bd write counter `revision` (ga-7pp6);
-    # all other top-level fields remain exact.
+    # native readback consequences; all other top-level fields remain exact.
     return {k: v for k, v in bead.items() if k not in {
-        "updated_at", "revision", "dependency_count", "dependent_count", "dependencies",
-        "dependents",
+        "updated_at", "dependency_count", "dependent_count", "dependencies", "dependents",
     }}
 
 
@@ -119,7 +117,8 @@ def _beads(runner, context, spec, journal, intent, blocker, path):
     child_record = records[blocker]
     child_before = resolve_snapshot(path, child_record["before"])
     child_after = resolve_snapshot(path, child_record["after"])
-    if (_body(primary) != _body(before)
+    # Only the primary was written (the blocks edge) since its snapshot (ga-7pp6).
+    if (_body(revision_presence(primary)) != _body(revision_presence(before))
             or _body(child_before) != _body(blocker_before)
             or _body(child) != _body(child_after)):
         raise WorkflowError("attachment Bead fields drifted from the recorded transaction")
