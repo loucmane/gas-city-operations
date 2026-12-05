@@ -28,6 +28,6 @@ Bead `ga-az2c` was kicked off via `python3 scripts/codex-task wizard kickoff --b
 
 ### 📝 Progress Log
 - **[14:57]** — [S:20261205|W:ga-az2c-obsidian-export-rewrites-every-unchanged-note-on-each-run-about|H:shell:date|E:cmd`date "+%Y-%m-%d %H:%M:%S %Z %z"`] Confirmed current timestamp as `2026-12-05 14:57:10 CET +0100`
-- **[14:57]** — [S:20261205|W:ga-az2c-obsidian-export-rewrites-every-unchanged-note-on-each-run-about|H:scripts/codex-task|E:docs/ai/work-tracking/active/20261205-ga-az2c-obsidian-export-rewrites-every-unchanged-note-on-each-run-about-ACTIVE/TRACKER.md] Scaffolded the `ga-az2c` ACTIVE work-tracking folder through the bead-native kickoff flow
+- **[14:57]** — [S:20261205|W:ga-az2c-obsidian-export-rewrites-every-unchanged-note-on-each-run-about|H:scripts/codex-task|E:docs/ai/work-tracking/archive/20261205-ga-az2c-obsidian-export-rewrites-every-unchanged-note-on-each-run-about-COMPLETED/TRACKER.md] Scaffolded the `ga-az2c` ACTIVE work-tracking folder through the bead-native kickoff flow
 - **[14:57]** — [S:20261205|W:ga-az2c-obsidian-export-rewrites-every-unchanged-note-on-each-run-about|H:bd:show|E:bead:ga-az2c] Bound the source-workflow record to primary bead `ga-az2c`
 - **[14:57]** — [S:20261205|W:ga-az2c-obsidian-export-rewrites-every-unchanged-note-on-each-run-about|H:sessions/current|E:sessions/current] Repointed current session, plan, and session state to `ga-az2c`

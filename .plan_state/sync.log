@@ -5104,5 +5104,11 @@
     "plan_hash": "9fe714e9688e90c6c311823d7cdb1bf9686eca09d535dd1b09c0c381af0e3dea",
     "tracker_hash": "cf35ff8c071348e142f2e1ce3675cf4e37bc378c5a4eb5f01c7c0b32f333f1a8",
     "synced_at": "2026-12-05T14:57:10.867308+01:00"
+  },
+  {
+    "plan": "plans/2026-12-05-ga-az2c-obsidian-export-rewrites-every-unchanged-note-on-each-run-about.md",
+    "plan_hash": "66417ded4f038d2477f8644292d7f4dc90c079afa263b2ad491efef1161eedc4",
+    "tracker_hash": "3c7455820994bf2c69de4df540ff5e0e7c214018a9126335120fbf70f29de6ff",
+    "synced_at": "2026-12-05T15:51:58.217629+01:00"
   }
 ]
