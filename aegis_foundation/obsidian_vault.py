@@ -19,11 +19,13 @@ import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import subprocess
 import tempfile
 from typing import Any, Iterable, Mapping, Sequence
 
 from aegis_foundation import work_authority
+from aegis_foundation.obsidian_file_reuse import try_link_unchanged
 
 SCHEMA_VERSION = "1"
 GENERATOR = "aegis-foundation:obsidian-vault"
@@ -1091,6 +1093,17 @@ def check_vault(
 ) -> dict[str, Any]:
     """Verify ownership, exact file inventory, hashes, and optional freshness."""
 
+    result, _ = _inspect_vault(output_dir, expected_source_digest=expected_source_digest)
+    return result
+
+
+def _inspect_vault(
+    output_dir: str | Path,
+    *,
+    expected_source_digest: str | None = None,
+    expected_files: Mapping[str, bytes] | None = None,
+) -> tuple[dict[str, Any], set[str]]:
+    matching: set[str] = set()
     requested = Path(output_dir).expanduser()
     if requested.is_symlink():
         return {
@@ -1098,7 +1111,7 @@ def check_vault(
             "ok": False,
             "output": requested.absolute().as_posix(),
             "problems": ["vault directory is missing or is a symlink"],
-        }
+        }, matching
     root = requested.resolve()
     if not root.is_dir() or root.is_symlink():
         return {
@@ -1106,11 +1119,13 @@ def check_vault(
             "ok": False,
             "output": root.as_posix(),
             "problems": ["vault directory is missing or is a symlink"],
-        }
+        }, matching
     try:
         manifest = _read_manifest(root)
     except VaultError as exc:
-        return {"status": "failed", "ok": False, "output": root.as_posix(), "problems": [str(exc)]}
+        return {
+            "status": "failed", "ok": False, "output": root.as_posix(), "problems": [str(exc)]
+        }, matching
     raw_declared = manifest.get("files")
     declared: Mapping[str, Any] = raw_declared if isinstance(raw_declared, Mapping) else {}
     actual_files = sorted(
@@ -1118,11 +1133,11 @@ def check_vault(
         for path in root.rglob("*")
         if path.is_file() or path.is_symlink()
     )
-    expected_files = sorted([MANIFEST_NAME, *declared.keys()])
+    declared_files = sorted([MANIFEST_NAME, *declared.keys()])
     problems: list[str] = []
-    if actual_files != expected_files:
-        missing = sorted(set(expected_files) - set(actual_files))
-        extra = sorted(set(actual_files) - set(expected_files))
+    if actual_files != declared_files:
+        missing = sorted(set(declared_files) - set(actual_files))
+        extra = sorted(set(actual_files) - set(declared_files))
         if missing:
             problems.append("missing owned files: " + ", ".join(missing[:20]))
         if extra:
@@ -1132,8 +1147,12 @@ def check_vault(
         if path.is_symlink():
             problems.append(f"owned file is a symlink: {relative}")
             continue
-        if path.is_file() and _digest_bytes(path.read_bytes()) != expected:
-            problems.append(f"hash mismatch: {relative}")
+        if path.is_file():
+            content = path.read_bytes()
+            if _digest_bytes(content) != expected:
+                problems.append(f"hash mismatch: {relative}")
+            elif expected_files is not None and content == expected_files.get(relative):
+                matching.add(relative)
     fresh = (
         expected_source_digest is None or manifest.get("source_digest") == expected_source_digest
     )
@@ -1149,7 +1168,7 @@ def check_vault(
         "counts": manifest.get("counts", {}),
         "file_count": len(declared),
         "problems": problems,
-    }
+    }, matching
 
 
 def gate_vault(
@@ -1238,14 +1257,14 @@ def _validate_existing_for_replacement(
     output: Path,
     *,
     expected_files: Mapping[str, bytes],
-) -> tuple[dict[str, Any] | None, bool]:
+) -> tuple[dict[str, Any] | None, bool, set[str]]:
     if not output.exists():
-        return None, False
+        return None, False, set()
     if not output.is_dir() or output.is_symlink():
         raise VaultError(f"vault output exists but is not a regular directory: {output}")
     if not any(output.iterdir()):
-        return None, False
-    result = check_vault(output)
+        return None, False, set()
+    result, matching = _inspect_vault(output, expected_files=expected_files)
     if not result["ok"]:
         try:
             previous = _read_manifest(output)
@@ -1254,11 +1273,11 @@ def _validate_existing_for_replacement(
         if previous is not None and _missing_owned_files_are_recoverable(
             output, previous, expected_files
         ):
-            return previous, True
+            return previous, True, matching
         raise VaultError(
             "refusing to replace untrusted or modified vault: " + "; ".join(result["problems"])
         )
-    return _read_manifest(output), False
+    return _read_manifest(output), False, matching
 
 
 def build_vault(
@@ -1275,7 +1294,7 @@ def build_vault(
     output = requested_output.resolve()
     files = render_vault(snapshot)
     manifest = _manifest(snapshot, files)
-    previous, repairing_missing = _validate_existing_for_replacement(
+    previous, repairing_missing, matching = _validate_existing_for_replacement(
         output,
         expected_files=files,
     )
@@ -1284,6 +1303,7 @@ def build_vault(
         and not repairing_missing
         and previous.get("source_digest") == manifest["source_digest"]
         and previous.get("files") == manifest["files"]
+        and len(matching) == len(files)
     ):
         return {
             "status": "current",
@@ -1297,14 +1317,19 @@ def build_vault(
     stage = Path(tempfile.mkdtemp(prefix=f".{output.name}.stage-", dir=str(output.parent)))
     backup: Path | None = None
     try:
-        for relative, content in files.items():
-            destination = stage / relative
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            destination.write_bytes(content)
-        (stage / MANIFEST_NAME).write_text(
+        staged_manifest = stage / MANIFEST_NAME
+        staged_manifest.write_text(
             json.dumps(manifest, indent=2, sort_keys=True, ensure_ascii=False) + "\n",
             encoding="utf-8",
         )
+        # Notes and the manifest use the same inherited file creation mode.
+        mode = stat.S_IMODE(staged_manifest.stat().st_mode)
+        for relative, content in files.items():
+            destination = stage / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            if relative in matching and try_link_unchanged(output / relative, destination, mode):
+                continue
+            destination.write_bytes(content)
         staged_check = check_vault(stage, expected_source_digest=manifest["source_digest"])
         if not staged_check["ok"]:
             raise VaultError(

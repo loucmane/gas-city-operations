@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
+import os
 from pathlib import Path
+import stat
 import subprocess
 
 import pytest
@@ -315,7 +318,9 @@ def test_refuses_in_repo_unknown_or_tampered_destinations(tmp_path: Path) -> Non
     assert obsidian_vault.check_vault(symlink)["ok"] is False
 
 
-def test_rebuild_repairs_only_digest_proven_missing_owned_files(tmp_path: Path) -> None:
+def test_rebuild_repairs_only_digest_proven_missing_owned_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     root = _repo(tmp_path)
     snapshot = obsidian_vault.collect_snapshot(root, _events(root))
     output = tmp_path / "managed-repair"
@@ -323,16 +328,33 @@ def test_rebuild_repairs_only_digest_proven_missing_owned_files(tmp_path: Path) 
     missing = output / "Home.md"
     expected = missing.read_bytes()
     missing.unlink()
+    survivor = output / "README.md"
+    before = survivor.stat()
 
     check = obsidian_vault.check_vault(output)
     assert check["ok"] is False
     assert "missing owned files: Home.md" in check["problems"]
+
+    read_bytes = Path.read_bytes
+
+    def unreadable_survivor(path: Path) -> bytes:
+        if path == survivor:
+            raise PermissionError("simulated note read failure")
+        return read_bytes(path)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "read_bytes", unreadable_survivor)
+        with pytest.raises(PermissionError, match="simulated note read failure"):
+            obsidian_vault.build_vault(snapshot, output, target_dir=root)
+    assert not missing.exists()
 
     repaired = obsidian_vault.build_vault(snapshot, output, target_dir=root)
 
     assert repaired["status"] == "repaired"
     assert repaired["changed"] is True
     assert missing.read_bytes() == expected
+    after = survivor.stat()
+    assert (after.st_ino, after.st_mtime_ns) == (before.st_ino, before.st_mtime_ns)
     assert obsidian_vault.check_vault(
         output, expected_source_digest=snapshot["source_digest"]
     )["ok"]
@@ -390,6 +412,108 @@ def test_atomic_replace_restores_previous_vault_when_publish_fails(
     assert obsidian_vault.check_vault(
         output, expected_source_digest=first_snapshot["source_digest"]
     )["ok"]
+
+
+@pytest.mark.parametrize("error", [errno.ENOTSUP, errno.EXDEV])
+def test_vault_hard_link_failure_still_publishes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error: int
+) -> None:
+    root = _repo(tmp_path)
+    output = tmp_path / "vault"
+    snapshot = obsidian_vault.collect_snapshot(root, _events(root))
+    obsidian_vault.build_vault(snapshot, output, target_dir=root)
+    note = output / "Home.md"
+    unchanged = output / "README.md"
+    previous_note = note.read_bytes()
+    unchanged_before = unchanged.stat()
+    updated = {**snapshot, "source_digest": "a" * 64}
+
+    calls: list[Path] = []
+
+    def refuse_link(source: Path, _destination: Path, *, follow_symlinks: bool) -> None:
+        assert not follow_symlinks
+        calls.append(source)
+        raise OSError(error, "simulated hard-link failure")
+
+    monkeypatch.setattr(os, "link", refuse_link)
+    assert obsidian_vault.build_vault(updated, output, target_dir=root)["changed"] is True
+    assert unchanged in calls
+    assert unchanged.stat().st_ino != unchanged_before.st_ino
+    assert note.read_bytes() != previous_note
+    assert note.read_bytes() == obsidian_vault.render_vault(updated)["Home.md"]
+    assert obsidian_vault.check_vault(output)["ok"]
+
+
+@pytest.mark.parametrize("metadata", ["mode", "outside-alias"])
+def test_vault_restages_unchanged_note_with_drifted_metadata(tmp_path: Path, metadata: str) -> None:
+    root = _repo(tmp_path)
+    snapshot = obsidian_vault.collect_snapshot(root, _events(root))
+    output = tmp_path / "vault"
+    original_umask = os.umask(0o077)
+    try:
+        obsidian_vault.build_vault(snapshot, output, target_dir=root)
+        note = output / "README.md"
+        content = note.read_bytes()
+        original_mode = stat.S_IMODE(note.stat().st_mode)
+        assert original_mode == 0o600
+        alias = tmp_path / "outside.md"
+        if metadata == "mode":
+            note.chmod(0o666)
+        else:
+            alias.hardlink_to(note)
+            assert note.stat().st_nlink == 2
+        before = note.stat()
+        updated = {**snapshot, "source_digest": "a" * 64}
+        assert obsidian_vault.build_vault(updated, output, target_dir=root)["changed"] is True
+        assert note.stat().st_ino != before.st_ino
+        assert stat.S_IMODE(note.stat().st_mode) == original_mode
+        assert note.read_bytes() == content
+        if metadata == "outside-alias":
+            assert alias.stat().st_ino == before.st_ino
+            assert alias.stat().st_nlink == 1
+            assert stat.S_IMODE(alias.stat().st_mode) == original_mode
+            assert alias.read_bytes() == content
+    finally:
+        os.umask(original_umask)
+
+
+def test_vault_reuses_only_the_group_inherited_from_the_setgid_stage(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _repo(tmp_path)
+    snapshot = obsidian_vault.collect_snapshot(root, _events(root))
+    shared = tmp_path / "shared"
+    shared.mkdir()
+    shared.chmod(0o2770)
+    group = shared.stat().st_gid
+    output = shared / "vault"
+    obsidian_vault.build_vault(snapshot, output, target_dir=root)
+    good = output / "README.md"
+    drifted = output / "Views/Work.base"
+    good_before = good.stat()
+    drifted_before = drifted.stat()
+    assert good_before.st_gid == drifted_before.st_gid == group
+    # The stage still inherits setgid from shared, even if the old vault lost it.
+    output.chmod(stat.S_IMODE(output.stat().st_mode) & ~stat.S_ISGID)
+    drifted.parent.chmod(stat.S_IMODE(drifted.parent.stat().st_mode) & ~stat.S_ISGID)
+    lstat = Path.lstat
+
+    def drifted_group(path: Path) -> os.stat_result:
+        info = lstat(path)
+        if os.path.samestat(info, drifted_before):
+            fields = list(info)
+            fields[stat.ST_GID] = group + 1
+            return os.stat_result(fields)
+        return info
+
+    monkeypatch.setattr(os, "getegid", lambda: group + 1)
+    monkeypatch.setattr(Path, "lstat", drifted_group)
+    updated = {**snapshot, "source_digest": "a" * 64}
+    assert obsidian_vault.build_vault(updated, output, target_dir=root)["changed"] is True
+    assert good.stat().st_ino == good_before.st_ino
+    assert drifted.stat().st_ino != drifted_before.st_ino
+    assert drifted.stat().st_gid == group
+    assert drifted.read_bytes() == obsidian_vault.render_vault(snapshot)["Views/Work.base"]
 
 
 def test_limits_fail_closed_before_rendering_unbounded_task_graph(tmp_path: Path) -> None:

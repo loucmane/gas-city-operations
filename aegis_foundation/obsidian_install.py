@@ -22,6 +22,7 @@ RUNTIME_MODULES = (
     "git_read.py",
     "obsidian_exports.py",
     "obsidian_continuity.py",
+    "obsidian_file_reuse.py",
     "obsidian_reconcile_cli.py",
     "obsidian_reconciler.py",
     "obsidian_registry.py",

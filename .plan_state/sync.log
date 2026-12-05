@@ -5098,5 +5098,17 @@
     "plan_hash": "57714d1ddcad7b457281b6a5030c25ed289f71a9872684b5580507f13d6d8d13",
     "tracker_hash": "044cf95acffae1bed63623192a71b090aa048a8cb73928092b3294def65abeba",
     "synced_at": "2026-12-05T13:10:01.047533+01:00"
+  },
+  {
+    "plan": "plans/2026-12-05-ga-az2c-obsidian-export-rewrites-every-unchanged-note-on-each-run-about.md",
+    "plan_hash": "9fe714e9688e90c6c311823d7cdb1bf9686eca09d535dd1b09c0c381af0e3dea",
+    "tracker_hash": "cf35ff8c071348e142f2e1ce3675cf4e37bc378c5a4eb5f01c7c0b32f333f1a8",
+    "synced_at": "2026-12-05T14:57:10.867308+01:00"
+  },
+  {
+    "plan": "plans/2026-12-05-ga-az2c-obsidian-export-rewrites-every-unchanged-note-on-each-run-about.md",
+    "plan_hash": "66417ded4f038d2477f8644292d7f4dc90c079afa263b2ad491efef1161eedc4",
+    "tracker_hash": "3c7455820994bf2c69de4df540ff5e0e7c214018a9126335120fbf70f29de6ff",
+    "synced_at": "2026-12-05T15:51:58.217629+01:00"
   }
 ]

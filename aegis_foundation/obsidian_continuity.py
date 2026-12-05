@@ -12,12 +12,14 @@ import subprocess
 import tempfile
 from typing import Any, Mapping
 
+from aegis_foundation.obsidian_file_reuse import try_link_unchanged
 from aegis_foundation.obsidian_registry import ContinuityDashboardConfig
 
 SCHEMA_VERSION = "1"
 REPORT_SCHEMA = "gas-city-workflow.continuity-report.v1"
 GENERATOR = "aegis-foundation:continuity-dashboard"
 MANIFEST_NAME = ".gas-city-continuity.json"
+FILE_MODE = 0o644
 MAX_REPORT_BYTES = 4 * 1024 * 1024
 Runner = Callable[[tuple[str, ...], int], subprocess.CompletedProcess[bytes]]
 
@@ -202,7 +204,7 @@ def _manifest(files: Mapping[str, bytes], report: Mapping[str, Any]) -> bytes:
     return _canonical_json(payload)
 
 
-def _read_managed(output: Path) -> dict[str, bytes] | None:
+def _read_managed(output: Path, *, repairable_status: bytes | None = None) -> dict[str, bytes] | None:
     if not output.exists():
         return None
     if output.is_symlink() or not output.is_dir():
@@ -220,21 +222,28 @@ def _read_managed(output: Path) -> dict[str, bytes] | None:
     if not isinstance(declared, dict):
         raise DashboardError("dashboard manifest file inventory is invalid")
     observed: dict[str, bytes] = {}
-    actual = sorted(
+    actual = {
         path.relative_to(output).as_posix()
         for path in output.rglob("*")
-        if path.is_file() and path.name != MANIFEST_NAME
+        if path != manifest_path and (path.is_file() or path.is_symlink())
+    }
+    missing = declared.keys() - actual
+    can_repair = (
+        repairable_status is not None
+        and missing == {"Status.md"}
+        and not (output / "Status.md").exists()
+        and declared["Status.md"] == _digest(repairable_status)
     )
-    if actual != sorted(declared):
+    if actual - declared.keys() or (missing and not can_repair):
         raise DashboardError("dashboard file inventory drift")
-    for name, digest in declared.items():
-        path = output / str(name)
+    for name in sorted(actual):
+        path = output / name
         if path.is_symlink() or not path.is_file():
             raise DashboardError(f"dashboard file is unsafe: {name}")
         content = path.read_bytes()
-        if _digest(content) != digest:
+        if _digest(content) != declared[name]:
             raise DashboardError(f"dashboard file digest drift: {name}")
-        observed[str(name)] = content
+        observed[name] = content
     return observed
 
 
@@ -244,7 +253,7 @@ def build_dashboard(report: Mapping[str, Any], output_dir: Path) -> dict[str, An
     if parent.is_symlink() or not parent.is_dir():
         raise DashboardError(f"dashboard output parent is missing or unsafe: {parent}")
     files = _desired(report)
-    current = _read_managed(output)
+    current = _read_managed(output, repairable_status=files["Status.md"])
     if current == files:
         return {
             "ok": True,
@@ -260,11 +269,19 @@ def build_dashboard(report: Mapping[str, Any], output_dir: Path) -> dict[str, An
         os.chmod(temporary, 0o755)
         for name, content in files.items():
             path = temporary / name
+            if (
+                current is not None
+                and current.get(name) == content
+                and try_link_unchanged(output / name, path, FILE_MODE)
+            ):
+                continue
             path.write_bytes(content)
-            os.chmod(path, 0o644)
+            os.chmod(path, FILE_MODE)
         manifest = temporary / MANIFEST_NAME
         manifest.write_bytes(_manifest(files, report))
-        os.chmod(manifest, 0o644)
+        os.chmod(manifest, FILE_MODE)
+        if _read_managed(temporary) != files:
+            raise DashboardError("staged dashboard bytes do not match continuity report")
         if output.exists():
             backup = Path(tempfile.mkdtemp(prefix=f".{output.name}.backup.", dir=parent))
             backup.rmdir()

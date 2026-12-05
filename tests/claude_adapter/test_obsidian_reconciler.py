@@ -307,7 +307,7 @@ def test_reconcile_publishes_changed_snapshot_and_noops_when_current(tmp_path: P
     output = tmp_path / "vault"
     registry = load_registry(_registry(tmp_path, root, output))
     state_dir = tmp_path / "state"
-    exports = [_beads(), _beads()]
+    exports = [_beads(), _beads(), _beads("closed")]
 
     def export(_argv: tuple[str, ...], _timeout: int, **_kwargs) -> bytes:
         return exports.pop(0)
@@ -326,6 +326,7 @@ def test_reconcile_publishes_changed_snapshot_and_noops_when_current(tmp_path: P
     assert first["projects"][0]["status"] == "built"
     assert (output / "Beads" / "ga-eiyt.md").is_file()
     before = (output / ".aegis-vault.json").read_bytes()
+    notes_before = {path: (path.read_bytes(), path.stat()) for path in output.rglob("*.md")}
 
     second = obsidian_reconciler.reconcile_registry(
         registry,
@@ -338,9 +339,32 @@ def test_reconcile_publishes_changed_snapshot_and_noops_when_current(tmp_path: P
     assert second["ok"] is True
     assert second["projects"][0]["status"] == "current"
     assert (output / ".aegis-vault.json").read_bytes() == before
+    for path, (content, info) in notes_before.items():
+        assert path.read_bytes() == content
+        assert (path.stat().st_ino, path.stat().st_mtime_ns) == (info.st_ino, info.st_mtime_ns)
     state = json.loads((state_dir / "gas-city.json").read_text(encoding="utf-8"))
     assert state["last_success"]["source_digest"] == second["projects"][0]["source_digest"]
     assert state["last_error"] is None
+
+    bead = output / "Beads" / "ga-eiyt.md"
+    with bead.open("rb") as previous_bead:
+        third = obsidian_reconciler.reconcile_registry(
+            registry,
+            state_dir=state_dir,
+            bead_exporter=export,
+            event_reader=lambda _target: [],
+            clock=clock,
+            force=True,
+        )
+        assert previous_bead.read() == notes_before[bead][0]
+    assert third["ok"] is True
+    assert third["projects"][0]["status"] == "built"
+    assert b"Status: **closed**" in bead.read_bytes()
+    assert bead.stat().st_ino != notes_before[bead][1].st_ino
+    assert (output / "Orientation.md").read_bytes() == notes_before[output / "Orientation.md"][0]
+    for path, (content, info) in notes_before.items():
+        if path.read_bytes() == content:
+            assert (path.stat().st_ino, path.stat().st_mtime_ns) == (info.st_ino, info.st_mtime_ns)
 
 
 def test_reconcile_publishes_and_checks_continuity_dashboard(tmp_path: Path) -> None:
